@@ -8,11 +8,44 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+  },
+  vite: {
+    plugins: [
+      VitePWA({
+        strategies: "generateSW",
+        registerType: "autoUpdate",
+        injectRegister: null,
+        outDir: "dist/client",
+        manifest: false,
+        includeAssets: ["favicon.ico", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"],
+        devOptions: { enabled: false },
+        workbox: {
+          navigateFallback: null,
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          runtimeCaching: [
+            {
+              urlPattern: ({ request, url }) => request.mode === "navigate" && url.origin === self.location.origin && !url.pathname.startsWith("/~oauth"),
+              handler: "NetworkFirst",
+              options: { networkTimeoutSeconds: 3 },
+            },
+            {
+              urlPattern: ({ request, url }) => url.origin === self.location.origin && /-[a-zA-Z0-9_]{8,}\./.test(url.pathname) && ["script", "style", "font", "image"].includes(request.destination),
+              handler: "CacheFirst",
+              options: {
+                cacheName: "ami-built-assets",
+                expiration: { maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              },
+            },
+          ],
+        },
+      }),
+    ],
   },
 });

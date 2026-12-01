@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## AMi Purchasing architecture
+
+- Keep all financial records and credentials in the browser's Dexie/IndexedDB database; the product is explicitly local-only, so do not add cloud persistence or server APIs.
+- Derive invoice settlement from allocations and cheque status rather than storing editable balances; financial mutations must remain atomic and write audit history.
+- Keep PDF generation, image exports, and JSON backup/restore client-side so normal operation remains offline.
