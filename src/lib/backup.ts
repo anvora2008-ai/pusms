@@ -24,7 +24,7 @@ export function validateBackupJson(text: string): AMiBackup {
   let parsed: unknown;
   try { parsed = JSON.parse(text); }
   catch { throw new Error("This file is not valid JSON."); }
-  if (!parsed || typeof parsed !== "object") throw new Error("This is not an AMi Purchasing backup.");
+  if (!parsed || typeof parsed !== "object") throw new Error("This is not a PurMS backup.");
   const candidate = parsed as Partial<AMiBackup>;
   if (candidate.format !== BACKUP_FORMAT || candidate.version !== BACKUP_VERSION) {
     throw new Error("This backup format or version is not supported.");
@@ -34,9 +34,6 @@ export function validateBackupJson(text: string): AMiBackup {
     if (!Array.isArray(candidate.data[table])) throw new Error(`The backup is missing the ${table} table.`);
   }
   const data = candidate.data;
-  if (data.users.length !== 1) throw new Error("A valid backup must contain exactly one administrator.");
-  const user = data.users[0];
-  if (!user?.id || !user.username || !user.passwordHash || !user.salt) throw new Error("Administrator credentials in the backup are incomplete.");
   const supplierIds = new Set(data.suppliers.map((item) => item.id));
   const invoiceIds = new Set(data.invoices.map((item) => item.id));
   const paymentIds = new Set(data.payments.map((item) => item.id));
@@ -70,7 +67,9 @@ export function validateBackupJson(text: string): AMiBackup {
   const chequePairs = new Set<string>();
   const reservedByInvoice = new Map<string, number>();
   for (const allocation of data.paymentAllocations) {
-    const payment = paymentById.get(allocation.paymentId)!;
+    const payment = paymentById.get(allocation.paymentId);
+    if (!payment) throw new Error("Payment allocation integrity validation failed.");
+    if (data.invoices.find((item) => item.id === allocation.invoiceId)?.supplierId !== payment.supplierId) throw new Error("Allocation supplier mismatch.");
     if (payment.method === "cheque") throw new Error("Direct allocations cannot belong to a cheque payment.");
     const pair = `${allocation.paymentId}:${allocation.invoiceId}`;
     if (directPairs.has(pair)) throw new Error("Duplicate payment allocation detected.");
@@ -79,7 +78,9 @@ export function validateBackupJson(text: string): AMiBackup {
     reservedByInvoice.set(allocation.invoiceId, (reservedByInvoice.get(allocation.invoiceId) ?? 0) + allocation.amount);
   }
   for (const allocation of data.chequeAllocations) {
-    const cheque = chequeById.get(allocation.chequeId)!;
+    const cheque = chequeById.get(allocation.chequeId);
+    if (!cheque) throw new Error("Cheque allocation integrity validation failed.");
+    if (data.invoices.find((item) => item.id === allocation.invoiceId)?.supplierId !== paymentById.get(cheque.paymentId)?.supplierId) throw new Error("Allocation supplier mismatch.");
     if (paymentById.get(cheque.paymentId)?.method !== "cheque") throw new Error("Cheque allocation has an invalid payment method.");
     const pair = `${allocation.chequeId}:${allocation.invoiceId}`;
     if (chequePairs.has(pair)) throw new Error("Duplicate cheque allocation detected.");
@@ -99,6 +100,13 @@ export function validateBackupJson(text: string): AMiBackup {
   }
   for (const invoice of data.invoices) {
     if ((reservedByInvoice.get(invoice.id) ?? 0) > invoice.amount) throw new Error("Invoice allocations exceed an invoice balance.");
+  }
+  const pinned = data.suppliers.filter((supplier) => supplier.pinned);
+  if (pinned.length > 5 || pinned.some((supplier) => !Number.isInteger(supplier.pinnedOrder) || (supplier.pinnedOrder ?? 0) < 1) || new Set(pinned.map((supplier) => supplier.pinnedOrder)).size !== pinned.length) throw new Error("Pinned supplier integrity validation failed.");
+  for (const table of databaseTables) {
+    const rows = data[table] as unknown as Record<string, unknown>[];
+    const key = table === "settings" ? "key" : "id";
+    if (new Set(rows.map((row) => row[key])).size !== rows.length || rows.some((row) => typeof row[key] !== "string" || !row[key])) throw new Error(`${table} identity validation failed.`);
   }
   return candidate as AMiBackup;
 }

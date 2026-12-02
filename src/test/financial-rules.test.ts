@@ -146,7 +146,6 @@ describe("Reports and backup", () => {
     const supplierId = await supplier();
     const invoiceId = await invoice(supplierId, 75_000);
     await savePayment({ ...emptyPayment(supplierId), amount: 25_000, allocations: [{ invoiceId, amount: 25_000 }] });
-    await db.users.add({ id: "admin", username: "admin", displayName: "Administrator", passwordHash: "hash", salt: "salt", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     const json = await createBackupJson();
     await db.invoices.clear();
     expect((await readAllData()).invoices).toHaveLength(0);

@@ -1,7 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type {
   ActivityLog,
-  AdminUser,
   Cheque,
   ChequeAllocation,
   ChequeStatusHistory,
@@ -13,7 +12,6 @@ import type {
 } from "@/types";
 
 export class AMiDatabase extends Dexie {
-  users!: Table<AdminUser, string>;
   suppliers!: Table<Supplier, string>;
   invoices!: Table<Invoice, string>;
   payments!: Table<Payment, string>;
@@ -38,13 +36,16 @@ export class AMiDatabase extends Dexie {
       activityLogs: "id, createdAt, entity",
       settings: "&key",
     });
+    this.version(2).stores({ users: null, suppliers: "id, &code, name, pinnedOrder" }).upgrade(async (tx) => {
+      await tx.table("suppliers").toCollection().modify({ pinned: false, pinnedOrder: 0 });
+      await tx.table("settings").put({ key: "appName", value: "PurMS" });
+    });
   }
 }
 
 export const db = new AMiDatabase();
 
 export const databaseTables = [
-  "users",
   "suppliers",
   "invoices",
   "payments",

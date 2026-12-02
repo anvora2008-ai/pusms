@@ -51,7 +51,7 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --background: oklch(0.982 0.004 250);
   --foreground: oklch(0.22 0.035 255);
   --card: oklch(1 0 0);
@@ -147,3 +147,5 @@
   main { max-width: none !important; padding: 0 !important; }
   div { background: white !important; color: black !important; }
 }
+
+@layer base { * { letter-spacing: 0 !important; } }

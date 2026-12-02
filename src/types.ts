@@ -3,17 +3,9 @@ export type InvoiceStatus = "Pending" | "Partial" | "Achieved";
 export type ChequeStatus = "Pending" | "Passed" | "Returned";
 export type ChequeType = "Own Cheque" | "Party Cheque";
 
-export interface AdminUser {
-  id: string;
-  username: string;
-  displayName: string;
-  passwordHash: string;
-  salt: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface Supplier {
+  pinned?: boolean;
+  pinnedOrder?: number;
   id: string;
   code: string;
   name: string;
@@ -105,7 +97,6 @@ export interface Setting {
 }
 
 export interface AppData {
-  users: AdminUser[];
   suppliers: Supplier[];
   invoices: Invoice[];
   payments: Payment[];
@@ -162,7 +153,6 @@ export interface DateRange {
 }
 
 export const EMPTY_DATA: AppData = {
-  users: [],
   suppliers: [],
   invoices: [],
   payments: [],

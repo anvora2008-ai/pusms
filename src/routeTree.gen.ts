@@ -17,7 +17,12 @@ import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliersRouteImport } from './routes/suppliers'
+import { Route as SuppliersIndexRouteImport } from './routes/suppliers.index'
 import { Route as SuppliersSupplierIdRouteImport } from './routes/suppliers.$supplierId'
+import { Route as SuppliersSupplierIdIndexRouteImport } from './routes/suppliers.$supplierId.index'
+import { Route as SuppliersSupplierIdAnalyticsRouteImport } from './routes/suppliers.$supplierId.analytics'
+import { Route as SuppliersSupplierIdInvoicesRouteImport } from './routes/suppliers.$supplierId.invoices'
+import { Route as SuppliersSupplierIdPaymentsRouteImport } from './routes/suppliers.$supplierId.payments'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,11 +64,40 @@ const SuppliersRoute = SuppliersRouteImport.update({
   path: '/suppliers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuppliersIndexRoute = SuppliersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SuppliersRoute,
+} as any)
 const SuppliersSupplierIdRoute = SuppliersSupplierIdRouteImport.update({
   id: '/$supplierId',
   path: '/$supplierId',
   getParentRoute: () => SuppliersRoute,
 } as any)
+const SuppliersSupplierIdIndexRoute =
+  SuppliersSupplierIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => SuppliersSupplierIdRoute,
+  } as any)
+const SuppliersSupplierIdAnalyticsRoute =
+  SuppliersSupplierIdAnalyticsRouteImport.update({
+    id: '/analytics',
+    path: '/analytics',
+    getParentRoute: () => SuppliersSupplierIdRoute,
+  } as any)
+const SuppliersSupplierIdInvoicesRoute =
+  SuppliersSupplierIdInvoicesRouteImport.update({
+    id: '/invoices',
+    path: '/invoices',
+    getParentRoute: () => SuppliersSupplierIdRoute,
+  } as any)
+const SuppliersSupplierIdPaymentsRoute =
+  SuppliersSupplierIdPaymentsRouteImport.update({
+    id: '/payments',
+    path: '/payments',
+    getParentRoute: () => SuppliersSupplierIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -74,7 +108,12 @@ export interface FileRoutesByFullPath {
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRouteWithChildren
-  '/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
+  '/suppliers/$supplierId': typeof SuppliersSupplierIdRouteWithChildren
+  '/suppliers/': typeof SuppliersIndexRoute
+  '/suppliers/$supplierId/analytics': typeof SuppliersSupplierIdAnalyticsRoute
+  '/suppliers/$supplierId/invoices': typeof SuppliersSupplierIdInvoicesRoute
+  '/suppliers/$supplierId/payments': typeof SuppliersSupplierIdPaymentsRoute
+  '/suppliers/$supplierId/': typeof SuppliersSupplierIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -84,8 +123,11 @@ export interface FileRoutesByTo {
   '/payments': typeof PaymentsRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
-  '/suppliers': typeof SuppliersRouteWithChildren
-  '/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
+  '/suppliers': typeof SuppliersIndexRoute
+  '/suppliers/$supplierId/analytics': typeof SuppliersSupplierIdAnalyticsRoute
+  '/suppliers/$supplierId/invoices': typeof SuppliersSupplierIdInvoicesRoute
+  '/suppliers/$supplierId/payments': typeof SuppliersSupplierIdPaymentsRoute
+  '/suppliers/$supplierId': typeof SuppliersSupplierIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -97,7 +139,12 @@ export interface FileRoutesById {
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
   '/suppliers': typeof SuppliersRouteWithChildren
-  '/suppliers/$supplierId': typeof SuppliersSupplierIdRoute
+  '/suppliers/$supplierId': typeof SuppliersSupplierIdRouteWithChildren
+  '/suppliers/': typeof SuppliersIndexRoute
+  '/suppliers/$supplierId/analytics': typeof SuppliersSupplierIdAnalyticsRoute
+  '/suppliers/$supplierId/invoices': typeof SuppliersSupplierIdInvoicesRoute
+  '/suppliers/$supplierId/payments': typeof SuppliersSupplierIdPaymentsRoute
+  '/suppliers/$supplierId/': typeof SuppliersSupplierIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +158,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/suppliers/$supplierId'
+    | '/suppliers/'
+    | '/suppliers/$supplierId/analytics'
+    | '/suppliers/$supplierId/invoices'
+    | '/suppliers/$supplierId/payments'
+    | '/suppliers/$supplierId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -121,6 +173,9 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/suppliers'
+    | '/suppliers/$supplierId/analytics'
+    | '/suppliers/$supplierId/invoices'
+    | '/suppliers/$supplierId/payments'
     | '/suppliers/$supplierId'
   id:
     | '__root__'
@@ -133,6 +188,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/suppliers'
     | '/suppliers/$supplierId'
+    | '/suppliers/'
+    | '/suppliers/$supplierId/analytics'
+    | '/suppliers/$supplierId/invoices'
+    | '/suppliers/$supplierId/payments'
+    | '/suppliers/$supplierId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -204,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuppliersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/suppliers/': {
+      id: '/suppliers/'
+      path: '/'
+      fullPath: '/suppliers/'
+      preLoaderRoute: typeof SuppliersIndexRouteImport
+      parentRoute: typeof SuppliersRoute
+    }
     '/suppliers/$supplierId': {
       id: '/suppliers/$supplierId'
       path: '/$supplierId'
@@ -211,15 +278,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuppliersSupplierIdRouteImport
       parentRoute: typeof SuppliersRoute
     }
+    '/suppliers/$supplierId/': {
+      id: '/suppliers/$supplierId/'
+      path: '/'
+      fullPath: '/suppliers/$supplierId/'
+      preLoaderRoute: typeof SuppliersSupplierIdIndexRouteImport
+      parentRoute: typeof SuppliersSupplierIdRoute
+    }
+    '/suppliers/$supplierId/analytics': {
+      id: '/suppliers/$supplierId/analytics'
+      path: '/analytics'
+      fullPath: '/suppliers/$supplierId/analytics'
+      preLoaderRoute: typeof SuppliersSupplierIdAnalyticsRouteImport
+      parentRoute: typeof SuppliersSupplierIdRoute
+    }
+    '/suppliers/$supplierId/invoices': {
+      id: '/suppliers/$supplierId/invoices'
+      path: '/invoices'
+      fullPath: '/suppliers/$supplierId/invoices'
+      preLoaderRoute: typeof SuppliersSupplierIdInvoicesRouteImport
+      parentRoute: typeof SuppliersSupplierIdRoute
+    }
+    '/suppliers/$supplierId/payments': {
+      id: '/suppliers/$supplierId/payments'
+      path: '/payments'
+      fullPath: '/suppliers/$supplierId/payments'
+      preLoaderRoute: typeof SuppliersSupplierIdPaymentsRouteImport
+      parentRoute: typeof SuppliersSupplierIdRoute
+    }
   }
 }
 
+interface SuppliersSupplierIdRouteChildren {
+  SuppliersSupplierIdAnalyticsRoute: typeof SuppliersSupplierIdAnalyticsRoute
+  SuppliersSupplierIdInvoicesRoute: typeof SuppliersSupplierIdInvoicesRoute
+  SuppliersSupplierIdPaymentsRoute: typeof SuppliersSupplierIdPaymentsRoute
+  SuppliersSupplierIdIndexRoute: typeof SuppliersSupplierIdIndexRoute
+}
+
+const SuppliersSupplierIdRouteChildren: SuppliersSupplierIdRouteChildren = {
+  SuppliersSupplierIdAnalyticsRoute: SuppliersSupplierIdAnalyticsRoute,
+  SuppliersSupplierIdInvoicesRoute: SuppliersSupplierIdInvoicesRoute,
+  SuppliersSupplierIdPaymentsRoute: SuppliersSupplierIdPaymentsRoute,
+  SuppliersSupplierIdIndexRoute: SuppliersSupplierIdIndexRoute,
+}
+
+const SuppliersSupplierIdRouteWithChildren =
+  SuppliersSupplierIdRoute._addFileChildren(SuppliersSupplierIdRouteChildren)
+
 interface SuppliersRouteChildren {
-  SuppliersSupplierIdRoute: typeof SuppliersSupplierIdRoute
+  SuppliersSupplierIdRoute: typeof SuppliersSupplierIdRouteWithChildren
+  SuppliersIndexRoute: typeof SuppliersIndexRoute
 }
 
 const SuppliersRouteChildren: SuppliersRouteChildren = {
-  SuppliersSupplierIdRoute: SuppliersSupplierIdRoute,
+  SuppliersSupplierIdRoute: SuppliersSupplierIdRouteWithChildren,
+  SuppliersIndexRoute: SuppliersIndexRoute,
 }
 
 const SuppliersRouteWithChildren = SuppliersRoute._addFileChildren(

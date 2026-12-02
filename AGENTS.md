@@ -29,8 +29,12 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-## AMi Purchasing architecture
+## PurMS architecture
 
-- Keep all financial records and credentials in the browser's Dexie/IndexedDB database; the product is explicitly local-only, so do not add cloud persistence or server APIs.
+- Keep all financial records in the browser's Dexie/IndexedDB database; the product is explicitly local-only, so do not add cloud persistence or server APIs.
 - Derive invoice settlement from allocations and cheque status rather than storing editable balances; financial mutations must remain atomic and write audit history.
 - Keep PDF generation, image exports, and JSON backup/restore client-side so normal operation remains offline.
+
+- Remove the legacy users store through a versioned Dexie migration while preserving the database name; this retains existing financial records without retaining accounts.
+- Supplier routes use a scoped data provider and shared invoice/payment/cheque editors; this isolates each workspace without duplicating financial mutation logic.
+- Analytics, PDFs and share summaries use one complete-record filtering model; this prevents totals from diverging across outputs.

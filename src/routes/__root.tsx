@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Link,
+  Outlet,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
@@ -12,8 +13,7 @@ import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppDataProvider } from "@/components/app-provider";
-import { AuthProvider } from "@/components/auth-provider";
-import { AuthGate } from "@/components/auth-gate";
+import { AppShell } from "@/components/app-shell";
 
 function NotFoundComponent() {
   return (
@@ -37,8 +37,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AMi Purchasing" },
-      { name: "description", content: "Local purchasing, payment and cheque management for AMi Technologies." },
+      { title: "PurMS" },
+      { name: "description", content: "PurMS — open-access Purchasing Management System." },
       { name: "theme-color", content: "#132238" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -67,7 +67,7 @@ function RootComponent() {
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
-      <AppDataProvider><AuthProvider><AuthGate /></AuthProvider></AppDataProvider>
+      <AppDataProvider><AppShell><Outlet /></AppShell></AppDataProvider>
       <Toaster position="bottom-right" richColors closeButton />
     </QueryClientProvider>
   );

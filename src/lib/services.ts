@@ -15,7 +15,6 @@ const id = () => crypto.randomUUID();
 
 export async function readAllData(): Promise<AppData> {
   const [
-    users,
     suppliers,
     invoices,
     payments,
@@ -26,7 +25,6 @@ export async function readAllData(): Promise<AppData> {
     activityLogs,
     settings,
   ] = await Promise.all([
-    db.users.toArray(),
     db.suppliers.toArray(),
     db.invoices.toArray(),
     db.payments.toArray(),
@@ -38,7 +36,6 @@ export async function readAllData(): Promise<AppData> {
     db.settings.toArray(),
   ]);
   return {
-    users,
     suppliers,
     invoices,
     payments,
@@ -107,6 +104,8 @@ export async function saveSupplier(input: {
       phone: input.phone.trim(),
       createdAt: timestamp,
       updatedAt: timestamp,
+      pinned: false,
+      pinnedOrder: 0,
     });
     await log("Created", "Supplier", supplierId, `Added ${name}.`);
     return supplierId;
@@ -411,4 +410,16 @@ export async function updateSetting(key: string, value: string) {
 
 export async function getSupplierById(supplierId: string): Promise<Supplier | undefined> {
   return db.suppliers.get(supplierId);
+}
+
+export async function toggleSupplierPin(supplierId: string) {
+  return db.transaction("rw", [db.suppliers, db.activityLogs], async () => {
+    const supplier = await db.suppliers.get(supplierId);
+    if (!supplier) throw new Error("Supplier not found.");
+    const pinned = await db.suppliers.filter((item) => Boolean(item.pinned)).toArray();
+    if (!supplier.pinned && pinned.length >= 5) throw new Error("You can pin a maximum of 5 suppliers. Unpin one first.");
+    const nextOrder = Math.max(0, ...pinned.map((item) => item.pinnedOrder ?? 0)) + 1;
+    await db.suppliers.update(supplierId, { pinned: !supplier.pinned, pinnedOrder: supplier.pinned ? 0 : nextOrder, updatedAt: now() });
+    await log(supplier.pinned ? "Unpinned" : "Pinned", "Supplier", supplierId, `${supplier.pinned ? "Unpinned" : "Pinned"} ${supplier.name}.`);
+  });
 }

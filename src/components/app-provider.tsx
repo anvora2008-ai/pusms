@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { readAllData } from "@/lib/services";
+import { scopeSupplierData } from "@/lib/report-data";
 import { EMPTY_DATA, type AppData } from "@/types";
 
 interface AppDataContextValue {
@@ -27,4 +28,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
 export function useAppData() {
   return useContext(AppDataContext);
+}
+
+export function SupplierDataProvider({ supplierId, children }: { supplierId: string; children: ReactNode }) {
+  const { data, loading } = useAppData();
+  return <AppDataContext.Provider value={{ data: scopeSupplierData(data, supplierId), loading }}>{children}</AppDataContext.Provider>;
 }
