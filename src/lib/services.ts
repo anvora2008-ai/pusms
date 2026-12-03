@@ -147,6 +147,9 @@ export async function saveInvoice(input: {
       const existing = await db.invoices.get(input.id);
       if (!existing) throw new Error("Invoice not found.");
       const data = await readAllData();
+      if (existing.supplierId !== input.supplierId && (data.paymentAllocations.some((a) => a.invoiceId === input.id) || data.chequeAllocations.some((a) => a.invoiceId === input.id))) {
+        throw new Error("An invoice with payment history cannot move to another supplier.");
+      }
       const reserved = data.paymentAllocations
         .filter((allocation) => allocation.invoiceId === input.id)
         .reduce((sum, allocation) => sum + allocation.amount, 0) +
@@ -257,7 +260,12 @@ export async function savePayment(draft: PaymentDraft, paymentId?: string) {
       if (!draft.cheques.length) throw new Error("Add at least one cheque.");
       amount = 0;
       const groups: { allocations: AllocationDraft[]; active: boolean; label: string }[] = [];
+      const retainedChequeIds = new Set<string>();
       for (const [index, cheque] of draft.cheques.entries()) {
+        if (cheque.id) {
+          if (!oldChequeIds.has(cheque.id) || retainedChequeIds.has(cheque.id)) throw new Error("Cheque records must belong to this payment and appear only once.");
+          retainedChequeIds.add(cheque.id);
+        }
         positiveInteger(cheque.amount, `Cheque ${index + 1} amount`);
         if (!cheque.chequeDate) throw new Error(`Cheque ${index + 1} date is required.`);
         if (!cheque.chequeOf.trim()) throw new Error(`Cheque ${index + 1} bank/account/party details are required.`);

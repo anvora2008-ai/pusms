@@ -5,7 +5,8 @@ import { useAppData, SupplierDataProvider } from "@/components/app-provider";
 import { SupplierForm } from "@/components/forms/supplier-form";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/composite";
-export const Route = createFileRoute("/suppliers/$supplierId")({ component: SupplierWorkspace });
+import { pageHead } from "@/lib/page-head";
+export const Route = createFileRoute("/suppliers/$supplierId")({ head: () => pageHead("Supplier Workspace", "PurMS supplier purchasing, payments, cheque management and financial reports."), component: SupplierWorkspace });
 function SupplierWorkspace() {
   const { supplierId } = Route.useParams();
   const { data, loading } = useAppData();

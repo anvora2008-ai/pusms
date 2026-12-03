@@ -14,4 +14,8 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it.each(["/suppliers", "/analytics", "/settings", "/suppliers/test", "/suppliers/test/invoices", "/suppliers/test/payments", "/suppliers/test/analytics"])("matches the complete workspace at %s", (path) => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes(path).at(-1)?.routeId).not.toBe(rootRouteId);
+  });
 });

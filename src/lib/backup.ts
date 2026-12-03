@@ -13,11 +13,19 @@ export interface AMiBackup {
 }
 
 export async function createBackupJson(): Promise<string> {
-  const exportedAt = new Date().toISOString();
-  await updateSetting("lastBackupAt", exportedAt);
-  const data = await readAllData();
-  const backup: AMiBackup = { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt, data };
-  return JSON.stringify(backup, null, 2);
+  return db.transaction("rw", databaseTables, async () => {
+    const exportedAt = new Date().toISOString();
+    await updateSetting("lastBackupAt", exportedAt);
+    const data = await readAllData();
+    const backup: AMiBackup = { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt, data };
+    return JSON.stringify(backup, null, 2);
+  });
+}
+
+export async function verifyLocalDatabase(): Promise<void> {
+  await db.transaction("r", databaseTables, async () => {
+    validateBackupJson(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data: await readAllData() }));
+  });
 }
 
 export function validateBackupJson(text: string): AMiBackup {
@@ -119,6 +127,7 @@ export async function restoreBackupJson(text: string): Promise<void> {
       const rows = backup.data[table];
       if (rows.length) await db.table(table).bulkAdd(rows);
     }
+    await db.activityLogs.add({ id: crypto.randomUUID(), action: "Restored", entity: "Database", entityId: "local", detail: "Restored a validated local JSON backup.", createdAt: new Date().toISOString() });
   });
 }
 

@@ -38,3 +38,4 @@ use the editor.
 - Remove the legacy users store through a versioned Dexie migration while preserving the database name; this retains existing financial records without retaining accounts.
 - Supplier routes use a scoped data provider and shared invoice/payment/cheque editors; this isolates each workspace without duplicating financial mutation logic.
 - Analytics, PDFs and share summaries use one complete-record filtering model; this prevents totals from diverging across outputs.
+- Backup export and integrity checks read a transactional snapshot; restore replaces records and appends its audit entry atomically so financial relationships cannot be exported midway through a mutation.

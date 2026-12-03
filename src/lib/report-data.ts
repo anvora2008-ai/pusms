@@ -40,7 +40,9 @@ export function reportTotals(records: ReturnType<typeof selectReportRecords>) {
   const passed = sum(cheques.filter((c) => c.status === "Passed"));
   const returned = sum(cheques.filter((c) => c.status === "Returned"));
   const pending = sum(cheques.filter((c) => c.status === "Pending"));
-  return { purchasing: sum(invoices), recorded: sum(payments), paid: cash + bank + passed, cash, bank, cheques: sum(cheques), passed, returned, pending, outstanding: invoices.reduce((s, i) => s + i.balance, 0), allocated: invoices.reduce((s, i) => s + i.paid, 0) };
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = sum(cheques.filter((c) => c.status === "Pending" && c.chequeDate >= today));
+  return { purchasing: sum(invoices), recorded: sum(payments), paid: cash + bank + passed, cash, bank, cheques: sum(cheques), passed, returned, pending, upcoming, outstanding: invoices.reduce((s, i) => s + i.balance, 0), allocated: invoices.reduce((s, i) => s + i.paid, 0) };
 }
 export function reportSupplierRows(data: AppData, filters: ReportFilters) {
   return data.suppliers.filter((s) => !filters.supplierId || s.id === filters.supplierId).map((supplier) => {

@@ -10,8 +10,8 @@ import { formatDate, formatLKR } from "@/lib/finance";
 
 export const Route = createFileRoute("/reports")({
   head: () => ({ meta: [
-    { title: "Reports | AMi Purchasing" }, { name: "description", content: "Download and print filtered A4 invoice, payment, cheque and outstanding balance reports." },
-    { property: "og:title", content: "Financial Report Centre | AMi Purchasing" }, { property: "og:description", content: "Professional local PDF reports with complete filtered records and totals." },
+    { title: "Reports | PurMS" }, { name: "description", content: "Download and print filtered A4 invoice, payment, cheque and outstanding balance reports." },
+    { property: "og:title", content: "Financial Report Centre | PurMS" }, { property: "og:description", content: "Professional local PDF reports with complete filtered records and totals." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: ReportsPage,
