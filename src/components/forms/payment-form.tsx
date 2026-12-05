@@ -6,6 +6,8 @@ import { Field, inputClass, Modal, textareaClass } from "@/components/ui/composi
 import { StatusBadge } from "@/components/finance-ui";
 import { availableForAllocation, formatLKR } from "@/lib/finance";
 import { savePayment } from "@/lib/services";
+import { BankCombobox } from "@/components/ui/bank-combobox";
+import { CUSTOM_BANKS_KEY, readCustomBanks } from "@/lib/banks";
 import type { AllocationDraft, AppData, ChequeDraft, Payment, PaymentDraft, PaymentMethod } from "@/types";
 
 function today() {
@@ -83,6 +85,8 @@ export function PaymentForm({ open, onOpenChange, payment, supplierId, onSaved }
   const [description, setDescription] = useState("");
   const [reference, setReference] = useState("");
   const [location, setLocation] = useState("");
+  const [fromBank, setFromBank] = useState("");
+  const [toBank, setToBank] = useState("");
   const [allocations, setAllocations] = useState<AllocationDraft[]>([]);
   const [cheques, setCheques] = useState<ChequeDraft[]>([blankCheque()]);
   const [busy, setBusy] = useState(false);
@@ -97,10 +101,12 @@ export function PaymentForm({ open, onOpenChange, payment, supplierId, onSaved }
     setDescription(payment?.description ?? "");
     setReference(payment?.reference ?? "");
     setLocation(payment?.location ?? "");
+    setFromBank(payment?.fromBank ?? "");
+    setToBank(payment?.toBank ?? "");
     setAllocations(payment ? data.paymentAllocations.filter((allocation) => allocation.paymentId === payment.id).map(({ invoiceId, amount }) => ({ invoiceId, amount })) : []);
     setCheques(payment?.method === "cheque" ? currentCheques.map((cheque) => ({
       id: cheque.id, code: cheque.code, status: cheque.status, type: cheque.type, dateGiven: cheque.dateGiven,
-      chequeDate: cheque.chequeDate, number: cheque.number, description: cheque.description, chequeOf: cheque.chequeOf,
+      chequeDate: cheque.chequeDate, number: cheque.number, description: cheque.description, chequeOf: cheque.chequeOf, bank: cheque.bank ?? "",
       amount: cheque.amount, allocations: data.chequeAllocations.filter((allocation) => allocation.chequeId === cheque.id).map(({ invoiceId, amount }) => ({ invoiceId, amount })),
     })) : [blankCheque()]);
   }, [open, payment, supplierId, data]);
@@ -112,7 +118,7 @@ export function PaymentForm({ open, onOpenChange, payment, supplierId, onSaved }
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    const draft: PaymentDraft = { supplierId: selectedSupplier, paymentDate, method, amount, description, reference, location, allocations, cheques };
+    const draft: PaymentDraft = { supplierId: selectedSupplier, paymentDate, method, amount, description, reference, location, fromBank, toBank, allocations, cheques };
     try {
       const id = await savePayment(draft, payment?.id);
       toast.success(payment ? "Payment updated and balances recalculated." : "Payment recorded successfully.");
@@ -126,6 +132,7 @@ export function PaymentForm({ open, onOpenChange, payment, supplierId, onSaved }
   }
 
   const chequeTotal = cheques.reduce((sum, cheque) => sum + cheque.amount, 0);
+  const customBanks = [...readCustomBanks(data.settings.find((setting) => setting.key === CUSTOM_BANKS_KEY)?.value), fromBank, toBank, ...cheques.map((cheque) => cheque.bank ?? "")];
   return (
     <Modal open={open} onOpenChange={onOpenChange} title={payment ? `Edit ${payment.code}` : "Record a payment"} description="Allocate one payment across any number of outstanding supplier invoices." wide>
       <form onSubmit={submit} className="mt-2 grid gap-5">
@@ -139,6 +146,7 @@ export function PaymentForm({ open, onOpenChange, payment, supplierId, onSaved }
         </div>
         <div className="grid gap-4 sm:grid-cols-3"><Field label="Supplier" required><select className={inputClass} value={selectedSupplier} onChange={(event) => { setSelectedSupplier(event.target.value); setAllocations([]); setCheques((current) => current.map((cheque) => ({ ...cheque, allocations: [] }))); }} required><option value="">Select supplier</option>{data.suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</select></Field><Field label={method === "bank" ? "Transfer date" : "Payment date"} required><input type="date" className={inputClass} value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} required /></Field>{method !== "cheque" && <Field label="Amount (LKR)" required><input type="number" min="1" step="1" className={inputClass} value={amount || ""} onChange={(event) => setAmount(Number(event.target.value))} required /></Field>}</div>
         <div className="grid gap-4 sm:grid-cols-2"><Field label="Invoice number / reference"><input className={inputClass} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Optional payment reference" /></Field><Field label="Invoice for / Location"><input className={inputClass} value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Optional project or location" /></Field></div>
+        {method === "bank" && <div className="grid gap-4 sm:grid-cols-2"><BankCombobox label="From bank" value={fromBank} onChange={setFromBank} customBanks={customBanks} /><BankCombobox label="To bank" value={toBank} onChange={setToBank} customBanks={customBanks} /></div>}
         <Field label="Payment description"><textarea className={textareaClass} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Notes about this payment" /></Field>
 
         {method !== "cheque" ? <AllocationEditor supplierId={selectedSupplier} allocations={allocations} onChange={setAllocations} amount={amount} data={data} paymentId={payment?.id} /> : (
@@ -147,6 +155,7 @@ export function PaymentForm({ open, onOpenChange, payment, supplierId, onSaved }
             {cheques.map((cheque, index) => <div key={cheque.id ?? index} className="rounded-xl border border-border bg-card p-4">
               <div className="mb-4 flex items-center justify-between"><div className="flex items-center gap-2"><h3 className="font-semibold">{cheque.code ?? `Cheque ${index + 1}`}</h3>{cheque.status && <StatusBadge status={cheque.status} />}</div>{cheques.length > 1 && <button type="button" onClick={() => setCheques(cheques.filter((_, itemIndex) => itemIndex !== index))} className="text-destructive" aria-label="Remove cheque"><Trash2 className="h-4 w-4" /></button>}</div>
               <div className="grid gap-4 sm:grid-cols-3"><Field label="Cheque type" required><select className={inputClass} value={cheque.type} onChange={(event) => updateCheque(index, { type: event.target.value as ChequeDraft["type"] })}><option>Own Cheque</option><option>Party Cheque</option></select></Field><Field label="Cheque number"><input className={inputClass} value={cheque.number} onChange={(event) => updateCheque(index, { number: event.target.value })} /></Field><Field label="Amount (LKR)" required><input type="number" min="1" step="1" className={inputClass} value={cheque.amount || ""} onChange={(event) => updateCheque(index, { amount: Number(event.target.value) })} required /></Field><Field label="Date given"><input type="date" className={inputClass} value={cheque.dateGiven} onChange={(event) => updateCheque(index, { dateGiven: event.target.value })} /></Field><Field label="Cheque date" required><input type="date" className={inputClass} value={cheque.chequeDate} onChange={(event) => updateCheque(index, { chequeDate: event.target.value })} required /></Field><Field label="Cheque of" required hint="Bank, account or party"><input className={inputClass} value={cheque.chequeOf} onChange={(event) => updateCheque(index, { chequeOf: event.target.value })} required /></Field></div>
+              <div className="mt-4"><BankCombobox label={`Cheque ${index + 1} bank`} value={cheque.bank ?? ""} onChange={(bank) => updateCheque(index, { bank })} customBanks={customBanks} /></div>
               <div className="mt-4"><Field label="Cheque description"><input className={inputClass} value={cheque.description} onChange={(event) => updateCheque(index, { description: event.target.value })} /></Field></div>
               <div className="mt-4"><AllocationEditor label="Cheque invoice allocations" supplierId={selectedSupplier} allocations={cheque.allocations} onChange={(next) => updateCheque(index, { allocations: next })} amount={cheque.amount} data={data} paymentId={payment?.id} /></div>
             </div>)}

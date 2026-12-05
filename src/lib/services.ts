@@ -1,5 +1,6 @@
 import { db, databaseTables } from "@/lib/db";
 import { availableForAllocation } from "@/lib/finance";
+import { rememberBankNames } from "@/lib/banks";
 import type {
   AllocationDraft,
   AppData,
@@ -294,6 +295,7 @@ export async function savePayment(draft: PaymentDraft, paymentId?: string) {
       description: draft.description.trim(),
       reference: draft.reference.trim(),
       location: draft.location.trim(),
+      ...(draft.method === "bank" ? { fromBank: draft.fromBank?.trim() ?? "", toBank: draft.toBank?.trim() ?? "" } : {}),
       createdAt: existing?.createdAt ?? timestamp,
       updatedAt: timestamp,
     });
@@ -323,6 +325,7 @@ export async function savePayment(draft: PaymentDraft, paymentId?: string) {
           number: cheque.number.trim(),
           description: cheque.description.trim(),
           chequeOf: cheque.chequeOf.trim(),
+          bank: cheque.bank?.trim() ?? "",
           amount: cheque.amount,
           status: old?.status ?? "Pending",
           createdAt: old?.createdAt ?? timestamp,
@@ -346,6 +349,7 @@ export async function savePayment(draft: PaymentDraft, paymentId?: string) {
         await db.paymentAllocations.add({ id: id(), paymentId: finalPaymentId, invoiceId: allocation.invoiceId, amount: allocation.amount, createdAt: timestamp });
       }
     }
+    await rememberBankNames(draft.method === "bank" ? [draft.fromBank ?? "", draft.toBank ?? ""] : draft.method === "cheque" ? draft.cheques.map((cheque) => cheque.bank ?? "") : []);
     await log(existing ? "Updated" : "Created", "Payment", finalPaymentId, `${existing ? "Updated" : "Recorded"} ${paymentCode} for ${supplier.name}.`);
     return finalPaymentId;
   });

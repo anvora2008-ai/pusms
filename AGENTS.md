@@ -39,3 +39,4 @@ use the editor.
 - Supplier routes use a scoped data provider and shared invoice/payment/cheque editors; this isolates each workspace without duplicating financial mutation logic.
 - Analytics, PDFs and share summaries use one complete-record filtering model; this prevents totals from diverging across outputs.
 - Backup export and integrity checks read a transactional snapshot; restore replaces records and appends its audit entry atomically so financial relationships cannot be exported midway through a mutation.
+- Use one bundled bank catalogue and searchable selector; persist custom names in settings in the payment transaction so every bank field works offline and survives backup/restore.

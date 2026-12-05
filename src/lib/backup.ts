@@ -50,9 +50,11 @@ export function validateBackupJson(text: string): AMiBackup {
     if (!invoice.id || !supplierIds.has(invoice.supplierId) || !Number.isInteger(invoice.amount) || invoice.amount <= 0 || !invoice.purchaseDate) throw new Error("Invoice integrity validation failed.");
   }
   for (const payment of data.payments) {
+    if ([payment.fromBank, payment.toBank].some((bank) => bank !== undefined && typeof bank !== "string")) throw new Error("Payment bank details must be text.");
     if (!payment.id || !supplierIds.has(payment.supplierId) || !Number.isInteger(payment.amount) || payment.amount <= 0 || !payment.paymentDate) throw new Error("Payment integrity validation failed.");
   }
   for (const cheque of data.cheques) {
+    if (cheque.bank !== undefined && typeof cheque.bank !== "string") throw new Error("Cheque bank details must be text.");
     if (!cheque.id || !paymentIds.has(cheque.paymentId) || !Number.isInteger(cheque.amount) || cheque.amount <= 0 || !["Pending", "Passed", "Returned"].includes(cheque.status)) throw new Error("Cheque integrity validation failed.");
   }
   for (const allocation of data.paymentAllocations) {

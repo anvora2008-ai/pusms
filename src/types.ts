@@ -28,6 +28,8 @@ export interface Invoice {
 }
 
 export interface Payment {
+  fromBank?: string;
+  toBank?: string;
   id: string;
   code: string;
   supplierId: string;
@@ -50,6 +52,7 @@ export interface PaymentAllocation {
 }
 
 export interface Cheque {
+  bank?: string;
   id: string;
   code: string;
   paymentId: string;
@@ -115,6 +118,7 @@ export interface AllocationDraft {
 }
 
 export interface ChequeDraft {
+  bank?: string;
   id?: string;
   code?: string;
   status?: ChequeStatus;
@@ -129,6 +133,8 @@ export interface ChequeDraft {
 }
 
 export interface PaymentDraft {
+  fromBank?: string;
+  toBank?: string;
   supplierId: string;
   paymentDate: string;
   method: PaymentMethod;
